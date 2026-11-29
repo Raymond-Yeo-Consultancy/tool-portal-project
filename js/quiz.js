@@ -12,7 +12,6 @@
 (function () {
   var QUIZ_LENGTH = 10;
   var MIX = { easy: 3, medium: 4, hard: 3 }; // what a Mixed quiz draws
-  var SCORE_KEY = 'quiz-best';
   var VERSION = (document.currentScript && document.currentScript.src.split('?v=')[1]) || '';
 
   var state = {
@@ -42,35 +41,31 @@
     return window.QUIZ_TOPICS.filter(function (t) { return t.id === id; })[0];
   }
 
-  /* ---------- saved best scores: one entry per pupil, topic and difficulty ---------- */
-  // Each best score has its own storage key, so saving one never touches the others.
-  function scoreKey(topic, difficulty) { return SCORE_KEY + '|' + state.player + '|' + topic + '|' + difficulty; }
-  function readScore(topic, difficulty) {
-    var v;
-    try { v = Number(localStorage.getItem(scoreKey(topic, difficulty))); } catch (e) { return null; }
-    try { if (localStorage.getItem(scoreKey(topic, difficulty)) === null) return null; } catch (e2) { return null; }
-    return v >= 0 && v <= QUIZ_LENGTH && v === Math.floor(v) ? v : null; // ignore anything that is not a score from 0 to 10
-  }
-  function saveScore(topic, difficulty, score) {
-    var old = readScore(topic, difficulty);
-    if (old !== null && old >= score) return;
-    try { localStorage.setItem(scoreKey(topic, difficulty), String(score)); } catch (e) { /* storage blocked: scores last for this visit only */ }
-  }
+  /* ---------- best scores (kept by js/store.js, one per pupil, topic and difficulty) ---------- */
+  function saveScore(topic, difficulty, score) { window.Store.saveBest(state.player, topic, difficulty, score); }
   function bestFor(topic) {
     var best = null;
     // the highest score; on a tie, the harder difficulty
     ['easy', 'medium', 'mixed', 'hard'].forEach(function (d) {
-      var v = readScore(topic, d);
+      var v = window.Store.best(state.player, topic, d);
       if (v !== null && (best === null || v >= best.score)) best = { score: v, difficulty: d };
     });
     return best;
   }
-  function clearScores() {
-    var mine = [], prefix = SCORE_KEY + '|' + state.player + '|';
-    try {
-      for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(prefix) === 0) mine.push(k); }
-      mine.forEach(function (k) { localStorage.removeItem(k); });
-    } catch (e) { /* nothing saved */ }
+
+  // say where answers are being saved: on this device, or on the family server
+  function showSaveNote() {
+    var s = window.Store.status(), note = $('save-note');
+    if (!window.Store.canSave()) note.textContent = 'This browser is not letting the quiz save anything, so scores and answers will be lost when you close the page.';
+    else if (!s.server) note.textContent = 'Your best scores and answers are saved on this device only.';
+    else {
+      note.textContent = s.unsent ? s.unsent + (s.unsent === 1 ? ' answer is' : ' answers are') + ' waiting to be sent to the family server. They are safe on this device until then. '
+        : s.offline ? 'The family server cannot be reached just now. Your answers will be kept on this device and sent later. '
+        : 'Your answers are saved on the family server. ';
+      var out = document.createElement('a');
+      out.href = s.signOut; out.textContent = 'Sign out';
+      note.appendChild(out);
+    }
   }
 
   /* ---------- loading question files ---------- */
@@ -162,6 +157,7 @@
     $('setup-message').textContent = !state.player ? 'First choose who is playing.'
       : state.topic ? 'Topic: ' + topicById(state.topic).name + '. Press Start when you are ready.'
       : 'Choose a topic to begin.';
+    if (state.notice && !state.topic) $('setup-message').textContent = state.notice;
   }
 
   // after the topic list is rebuilt, put keyboard focus back on the chosen topic
@@ -178,6 +174,7 @@
     state.practice = false;
     renderPlayers();
     renderTopics();
+    showSaveNote();
     show('setup');
     focusTopic();
     window.scrollTo(0, 0); // so the name and the Practise my mistakes button can be seen
@@ -369,8 +366,11 @@
     pressGroup('level-filter', 'data-level', state.level);
     renderPlayers();
     renderTopics();
-    if (params.topic && !(t && t.ready)) $('setup-message').textContent = 'Sorry, there is no quiz topic called "' + params.topic.slice(0, 30) + '". Please choose a topic from the list.';
-    if (!window.Store.canSave()) $('save-note').textContent = 'This browser is not letting the quiz save anything, so scores and answers will be lost when you close the page.';
+    if (params.topic && !(t && t.ready)) { state.notice = 'Sorry, there is no quiz topic called "' + params.topic.slice(0, 30) + '". Please choose a topic from the list.'; renderTopics(); }
+    showSaveNote();
+    // when the family server has answered, show the scores and mistakes it holds
+    window.Store.ready(function () { if (!$('setup').hidden) { renderPlayers(); renderTopics(); } showSaveNote(); });
+    window.Store.onChange(function () { showSaveNote(); if (!$('setup').hidden) renderPlayers(); });
 
     document.querySelectorAll('#level-filter button').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -405,14 +405,16 @@
     $('clear-scores').addEventListener('click', function () {
       if (!state.player) return;
       if (!window.confirm('Clear the best scores for ' + window.Store.playerName(state.player) + ' on this device?')) return;
-      clearScores();
+      window.Store.clearBest(state.player);
       renderTopics();
       $('setup-message').textContent = 'The best scores for ' + window.Store.playerName(state.player) + ' have been cleared.';
     });
 
     if (params.practise && state.player && state.player !== 'guest') {
-      if (window.Store.mistakes(state.player).length) startPractice();
-      else $('setup-message').textContent = window.Store.playerName(state.player) + ' has no mistakes to practise right now.';
+      window.Store.ready(function () {
+        if (window.Store.mistakes(state.player).length) startPractice();
+        else $('setup-message').textContent = window.Store.playerName(state.player) + ' has no mistakes to practise right now.';
+      });
     }
   });
 })();

@@ -157,8 +157,10 @@
     clear.type = 'button';
     clear.addEventListener('click', function () {
       if (!window.confirm('Delete every saved answer and best score for ' + player.name + ' on this device? This cannot be undone.')) return;
-      window.Store.clear(player.id);
-      render();
+      window.Store.clear(player.id, function (ok, why) {
+        if (!ok) window.alert(why);
+        render();
+      });
     });
     actions.appendChild(clear);
     section.appendChild(actions);
@@ -279,8 +281,20 @@
     });
     $('print-btn').addEventListener('click', function () { window.print(); });
     $('csv-btn').addEventListener('click', csv);
-    if (!window.Store.canSave()) $('device-note').textContent = 'This browser is not letting the quiz save anything, so there are no saved answers to show.';
     press();
-    loadAll(function () { $('loading').hidden = true; render(); window.reportReady = true; });
+    var parts = 2, go = function () {
+      parts -= 1;
+      if (parts) return;
+      var s = window.Store.status();
+      if (s.server) {
+        $('device-note').textContent = 'This report shows the answers saved on the family server, from every device' + (s.unsent ? ', plus ' + s.unsent + ' on this device still waiting to be sent' : '') + '. ';
+        var again = document.createElement('a');
+        again.href = location.href; again.textContent = 'Reload for the latest';
+        $('device-note').appendChild(again);
+      } else if (!window.Store.canSave()) $('device-note').textContent = 'This browser is not letting the quiz save anything, so there are no saved answers to show.';
+      $('loading').hidden = true; render(); window.reportReady = true;
+    };
+    loadAll(go);
+    window.Store.ready(go);
   });
 })();

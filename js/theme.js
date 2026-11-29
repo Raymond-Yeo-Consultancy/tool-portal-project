@@ -7,6 +7,16 @@
  */
 (function () {
   var KEY = 'theme';
+  // the site's version number (the ?v=N on this script's address), shown in the footer of every page
+  var VERSION = (document.currentScript && document.currentScript.src.split('?v=')[1]) || '';
+  document.addEventListener('DOMContentLoaded', function () {
+    var foot = document.querySelector('.site-footer .container');
+    if (!foot || !VERSION) return;
+    var v = document.createElement('span');
+    v.className = 'site-version';
+    v.textContent = ' · v' + VERSION;
+    foot.appendChild(v);
+  });
   var root = document.documentElement;
 
   function current() {

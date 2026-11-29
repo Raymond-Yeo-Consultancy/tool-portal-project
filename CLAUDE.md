@@ -5,6 +5,7 @@
 - Plain HTML, CSS and JavaScript only.
 - No frameworks or libraries (no React, Vue, Tailwind, jQuery, etc.).
 - No build step: files are served exactly as written, so opening the HTML in a browser is enough.
+- One exception: the `server/` folder holds a small PHP part (a login and a place to save quiz records), used only when the site is hosted on the family's home server. The site must keep working without it.
 
 ## About the Project
 
@@ -37,7 +38,12 @@
 ├── js/answers.js              # Builds the teacher's answer sheet and runs the question checks
 ├── js/pictures.js             # Draws the pictures used in quiz questions (tables, charts, diagrams)
 ├── js/questions/index.js      # List of quiz topics (one per tool) and the question checks
-└── js/questions/<tool>.js     # One question file per topic
+├── js/questions/<tool>.js     # One question file per topic
+├── server/public/index.php    # Home server only: the single web-served file; hands everything to lib/gate.php
+├── server/lib/gate.php        # Home server only: the login (family and parent passcodes) and file serving
+├── server/lib/api.php         # Home server only: saves and returns answer records and best scores
+├── server/set-passcodes.php   # Home server only: run by hand to set the passcodes (never stored in the repo)
+└── server/README.md           # How the home server part works and how to set it up
 ```
 
 Tools (`<tool>` is the folder and script name):
@@ -78,6 +84,8 @@ Each topic (one per tool) has at least 40 questions: 30 text questions (10 easy,
 
 How the quiz works: the pupil chooses his name (or Guest), a topic and a difficulty. For each question he picks an option, can change his mind, then presses **Submit**; only then is the answer marked and explained. Every submitted answer by a named pupil is saved through `js/store.js` (each answer as its own entry, so nothing is overwritten) and shown in `quiz/report.html`. "Practise my mistakes" makes a quiz from the questions a pupil got wrong; a question leaves that list after two correct answers in a row. Guest answers are not saved.
 
+On the home server, `js/store.js` also sends each answer to `server/lib/api.php` (and keeps it on the device until the server confirms it), so records are the same on every device. Never put passcodes, keys or the boys' records in the repository.
+
 Rules for writing questions:
 
 1. Four options, exactly one correct. The others must be clearly wrong at that level. No "all of the above" or "none of the above", no trick wording.
@@ -92,7 +100,7 @@ Rules for writing questions:
 
 Before a topic is marked ready: open `quiz/answers.html` and confirm the automatic checks pass, and have every question answered by an independent reviewer who cannot see the answer key (for picture questions, the reviewer looks at the drawn picture). Fix or replace any question the reviewer gets "wrong" or flags as unclear. Any question that is edited later goes back to the reviewer.
 
-**Version numbers on file links:** every page loads its CSS and JS with `?v=N` on the end (e.g. `js/gravity.js?v=43`). This forces browsers to fetch the new file instead of reusing an old saved copy. When you change any CSS or JS file, raise `N` in all the HTML pages (including `quiz/index.html` and `quiz/answers.html`).
+**Version numbers on file links:** every page loads its CSS and JS with `?v=N` on the end (e.g. `js/gravity.js?v=44`). This forces browsers to fetch the new file instead of reusing an old saved copy. When you change any CSS or JS file, raise `N` in all the HTML pages (including `quiz/index.html`, `quiz/answers.html` and `quiz/report.html`). The same number is shown in the footer of every page ("v44"), so it is easy to check that a browser has loaded the new files.
 
 ## Key Requirements
 

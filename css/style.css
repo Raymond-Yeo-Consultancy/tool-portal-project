@@ -1211,6 +1211,7 @@ p.tags { display: flex; flex-wrap: wrap; gap: 6px; }
   .score-bar { width: 40px; }
   .report-player .score-bar { display: none; }
 }
+.site-version { color: var(--text-muted); white-space: nowrap; }
 .report-note { color: var(--text-muted); font-size: 0.9rem; margin: 0 0 8px; }
 .report-print-info { font-weight: 700; margin: 16px 0 0; }
 @media (max-width: 360px) {
