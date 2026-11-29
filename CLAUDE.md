@@ -21,6 +21,7 @@
 ```
 /
 ├── CLAUDE.md                  # This file: guidance for Claude
+├── HANDOFF.md                 # Brief for continuing the NAS migration in another Claude chat
 ├── index.html                 # Portal home page: tool cards grouped by level, then syllabus theme
 ├── css/style.css              # Shared styles; all colours are CSS variables for both themes
 ├── js/theme.js                # Light/dark toggle, shared by every page
