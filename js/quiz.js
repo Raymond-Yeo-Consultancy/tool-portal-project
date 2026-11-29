@@ -60,6 +60,7 @@
     else if (!s.server) note.textContent = 'Your best scores and answers are saved on this device only.';
     else {
       note.textContent = s.unsent ? s.unsent + (s.unsent === 1 ? ' answer is' : ' answers are') + ' waiting to be sent to the family server. They are safe on this device until then. '
+        : s.full ? 'The family server has stopped taking new answers (its record is full). Please tell a parent. '
         : s.offline ? 'The family server cannot be reached just now. Your answers will be kept on this device and sent later. '
         : 'Your answers are saved on the family server. ';
       var out = document.createElement('a');

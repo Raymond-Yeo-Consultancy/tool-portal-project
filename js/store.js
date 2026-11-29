@@ -23,7 +23,9 @@
   var ANSWER = 'quiz-answer|', UNSENT = 'quiz-unsent|', BEST = 'quiz-best|', PLAYER_KEY = 'quiz-player', MAX_RECORDS = 5000;
   var ROOT = ((document.currentScript && document.currentScript.src) || '').replace(/js\/store\.js.*$/, ''); // the site's top folder
   var memory = { extra: [], player: null, counter: 0 }; // extra: answers kept only in memory when storage is blocked
-  var server = { on: false, parent: false, done: false, waiting: [], listeners: [], remote: {}, best: {}, sending: false, failed: false };
+  var server = { on: false, parent: false, done: false, waiting: [], listeners: [], remote: {}, best: {}, sending: false, full: false, token: '' };
+  // how far this device's clock is from the server's (ms), so answers are dated correctly even if the device clock is wrong
+  function offset() { var v = Number(read('quiz-clock-offset')); return v && Math.abs(v) > 5000 ? v : 0; }
 
   function read(key) {
     try { return localStorage.getItem(key); } catch (e) { return null; }
@@ -102,12 +104,14 @@
     server.sending = true;
     call('POST', 'answers', { records: records }, function (data) {
       server.sending = false;
-      server.failed = !data;
       if (data && data.saved) {
+        server.full = !!data.full;
         data.saved.forEach(function (id) { remove(UNSENT + id); });
+        // answers the server will never accept are not tried again (they stay on this device)
+        (data.refused || []).forEach(function (id) { remove(UNSENT + id); });
         records.forEach(function (r) { if (data.saved.indexOf(r.id) !== -1) (server.remote[r.p] = server.remote[r.p] || {})[r.id] = r; });
         changed();
-        if (keysWith(UNSENT).length && data.saved.length) { flush(then); return; }
+        if (keysWith(UNSENT).length && data.saved.length && !data.full) { flush(then); return; }
       } else changed();
       if (then) then();
     });
@@ -146,9 +150,15 @@
       if (!state || state.family !== true) { finish(); changed(); return; }
       server.on = true;
       server.parent = !!state.parent;
-      // a parent cleared a record on another device: drop this device's older copies too
+      server.token = state.token || '';
+      if (typeof state.now === 'number') write('quiz-clock-offset', String(state.now - Date.now()));
+      // a parent cleared a record (on any device) since this device last looked:
+      // drop this device's older answers and best scores for that pupil too
       Object.keys(state.cleared || {}).forEach(function (p) {
+        if (!(state.cleared[p] > Number(read('quiz-cleared-seen|' + p) || 0))) return;
         keys(p).forEach(function (k) { if (Number(k.split('|')[2]) <= state.cleared[p]) { remove(k); remove(UNSENT + k.slice(ANSWER.length)); } });
+        keysWith(BEST + p + '|').forEach(remove);
+        write('quiz-cleared-seen|' + p, String(state.cleared[p]));
       });
       // the first time this device meets the server, everything it holds is sent
       if (read('quiz-server-seen') === null) {
@@ -171,7 +181,7 @@
     // where records are kept, and how many answers are still waiting to be sent
     status: function () {
       var uses = server.on || known();
-      return { server: uses, offline: uses && !server.on, parent: server.parent, unsent: uses ? keysWith(UNSENT).length : 0, signOut: ROOT + 'logout' };
+      return { server: uses, offline: uses && !server.on, full: server.full, parent: server.parent, unsent: uses ? keysWith(UNSENT).length : 0, signOut: ROOT + 'logout?t=' + server.token };
     },
     // try again to send waiting answers and fetch the latest records
     sync: function (then) {
@@ -191,7 +201,7 @@
     // record one answer (guests are not recorded)
     add: function (playerId, question, chosen, ok) {
       if (!isPupil(playerId)) return;
-      var r = { p: playerId, t: Date.now(), q: question.id, lv: question.level, c: String(chosen), ok: !!ok };
+      var r = { p: playerId, t: Date.now() + offset(), q: question.id, lv: question.level, c: String(chosen), ok: !!ok };
       memory.counter += 1;
       r.id = playerId + '|' + r.t + '|' + memory.counter + Math.floor(Math.random() * 1e6);
       if (!write(ANSWER + r.id, JSON.stringify({ p: r.p, t: r.t, q: r.q, lv: r.lv, c: r.c, ok: r.ok }))) memory.extra.push(r);
@@ -227,7 +237,7 @@
       };
       if (!server.on) { local(); return; }
       call('POST', 'clear', { p: playerId }, function (data, status) {
-        if (data && data.cleared) local();
+        if (data && data.cleared) { write('quiz-cleared-seen|' + playerId, String(data.cleared)); local(); }
         else if (done) done(false, status === 403 ? 'The parent passcode is needed again. Reload this page and type it, then try once more.' : 'The server could not be reached, so nothing was cleared.');
       });
     },
@@ -269,6 +279,7 @@
   };
 
   start();
-  // when the connection comes back, send whatever is waiting
+  // when the connection comes back, send whatever is waiting; and keep trying while anything is waiting
   window.addEventListener('online', function () { window.Store.sync(); });
+  setInterval(function () { if ((server.on || known()) && keysWith(UNSENT).length) window.Store.sync(); }, 20000);
 })();

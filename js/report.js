@@ -245,7 +245,8 @@
 
   /* ---------- download as a CSV file ---------- */
   function csv() {
-    var cell = function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; };
+    // a cell that starts with = + - or @ would be run as a formula by a spreadsheet, so it gets a leading '
+    var cell = function (v) { v = String(v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
     var lines = [['Pupil', 'Date', 'Time', 'Level', 'Topic', 'Difficulty', 'Question code', 'Question', 'Answer chosen', 'Correct answer', 'Result'].map(cell).join(',')];
     var who = state.who === 'both' ? window.PLAYERS : window.PLAYERS.filter(function (p) { return p.id === state.who; });
     who.forEach(function (p) {

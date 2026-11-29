@@ -100,7 +100,7 @@ Rules for writing questions:
 
 Before a topic is marked ready: open `quiz/answers.html` and confirm the automatic checks pass, and have every question answered by an independent reviewer who cannot see the answer key (for picture questions, the reviewer looks at the drawn picture). Fix or replace any question the reviewer gets "wrong" or flags as unclear. Any question that is edited later goes back to the reviewer.
 
-**Version numbers on file links:** every page loads its CSS and JS with `?v=N` on the end (e.g. `js/gravity.js?v=44`). This forces browsers to fetch the new file instead of reusing an old saved copy. When you change any CSS or JS file, raise `N` in all the HTML pages (including `quiz/index.html`, `quiz/answers.html` and `quiz/report.html`). The same number is shown in the footer of every page ("v44"), so it is easy to check that a browser has loaded the new files.
+**Version numbers on file links:** every page loads its CSS and JS with `?v=N` on the end (e.g. `js/gravity.js?v=45`). This forces browsers to fetch the new file instead of reusing an old saved copy. When you change any CSS or JS file, raise `N` in all the HTML pages (including `quiz/index.html`, `quiz/answers.html` and `quiz/report.html`). The same number is shown in the footer of every page ("v45"), so it is easy to check that a browser has loaded the new files.
 
 ## Key Requirements
 

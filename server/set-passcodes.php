@@ -23,7 +23,7 @@ function ask(string $label): string {
         system('stty echo 2>/dev/null');
         fwrite(STDOUT, "\n");
         if ($a !== $b) { fwrite(STDOUT, "They did not match. Try again.\n"); continue; }
-        if (strlen($a) < 8) { fwrite(STDOUT, "Please use at least 8 characters.\n"); continue; }
+        if (strlen($a) < 12) { fwrite(STDOUT, "Please use at least 12 characters. Three or four random words work well.\n"); continue; }
         return $a;
     }
 }

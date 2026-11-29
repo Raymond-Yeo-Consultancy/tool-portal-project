@@ -46,9 +46,18 @@ writes can be read by PHP. It asks for each passcode twice and stores only a scr
 
 Copy the new `index.html`, `css/`, `js/`, `tools/` and `quiz/` into `site/`, and `server/lib`
 and `server/public` into place. The version number in the footer of every page (for example
-"v44") shows which version a browser has loaded.
+"v45") shows which version a browser has loaded.
 
 ## Limits to know about
+
+- Anyone with the family passcode can read both boys' answer records and add answers under
+  either name (the quiz itself needs to do this). They cannot delete or change saved answers,
+  open the Parent Report or answer sheet, or clear a record without the parent passcode.
+- Wrong passcodes: 5 wrong tries lock that address out for 15 minutes; the parent passcode
+  allows 20 wrong tries a day in total. Use long passcodes (the set-up script asks for at
+  least 12 characters).
+- Each boy's record holds up to 30,000 answers, and accepts up to 1,500 new answers a day.
+- On the public internet it must be served over HTTPS, or the passcodes travel readable.
 
 - A boy who knows how to use a browser's developer tools can read the correct answers, because
   the quiz needs them on the device to mark answers. The login keeps the answer sheet and the
