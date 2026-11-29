@@ -43,7 +43,8 @@
 ├── server/lib/gate.php        # Home server only: the login (family and parent passcodes) and file serving
 ├── server/lib/api.php         # Home server only: saves and returns answer records and best scores
 ├── server/set-passcodes.php   # Home server only: run by hand to set the passcodes (never stored in the repo)
-└── server/README.md           # How the home server part works and how to set it up
+├── server/README.md           # How the home server part works and how to set it up
+└── server/MIGRATION.md        # Step-by-step plan for moving the site on to the family's Synology NAS
 ```
 
 Tools (`<tool>` is the folder and script name):
